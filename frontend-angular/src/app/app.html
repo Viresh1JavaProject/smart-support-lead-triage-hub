@@ -1,0 +1,685 @@
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <div class="brand-text">
+        <h2>SupportHub</h2>
+        <span>AI TRIAGE PLATFORM</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <p class="sidebar-heading">WORKSPACE</p>
+
+      <div
+        class="nav-item"
+        [class.active]="activeView === 'INBOX'"
+        (click)="showInbox()"
+        role="button"
+        tabindex="0">
+        <span class="nav-icon">▦</span>
+        Inbox
+      </div>
+
+      <div
+        class="nav-item"
+        [class.active]="activeView === 'INSIGHTS'"
+        (click)="showAIInsights()"
+        role="button"
+        tabindex="0">
+        <span class="nav-icon">◈</span>
+        AI Insights
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="avatar">AD</div>
+      <div class="user-info">
+        <strong>Administrator</strong>
+        <span>Support Team</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div>
+        <h1>{{ activeView === 'INBOX' ? 'Support Inbox' : 'AI Insights' }}</h1>
+        <p>
+          {{
+            activeView === 'INBOX'
+              ? 'Manage and prioritize customer inquiries with AI.'
+              : 'Understand inquiry trends and AI triage performance.'
+          }}
+        </p>
+      </div>
+
+      <button
+        class="primary-btn"
+        type="button"
+        *ngIf="activeView === 'INBOX'"
+        (click)="showForm = true">
+        + New Inquiry
+      </button>
+    </header>
+
+    <!-- ALERT MESSAGES -->
+    <div class="alert alert-success" *ngIf="successMessage">
+      <span>✓</span>
+      {{ successMessage }}
+    </div>
+
+    <div class="alert alert-error" *ngIf="errorMessage">
+      <span>!</span>
+      {{ errorMessage }}
+    </div>
+
+    <!-- INBOX VIEW -->
+    <ng-container *ngIf="activeView === 'INBOX'">
+
+      <section class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Inquiries</span>
+            <span class="stat-icon total-icon">▤</span>
+          </div>
+          <div class="stat-value">{{ totalCount }}</div>
+          <p class="stat-description">All customer inquiries</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">New</span>
+            <span class="stat-icon new-icon">◷</span>
+          </div>
+          <div class="stat-value">{{ newCount }}</div>
+          <p class="stat-description">Waiting for review</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Reviewed</span>
+            <span class="stat-icon reviewed-icon">◉</span>
+          </div>
+          <div class="stat-value">{{ reviewedCount }}</div>
+          <p class="stat-description">Under processing</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Resolved</span>
+            <span class="stat-icon resolved-icon">✓</span>
+          </div>
+          <div class="stat-value">{{ resolvedCount }}</div>
+          <p class="stat-description">Successfully completed</p>
+        </div>
+
+      </section>
+
+      <section class="inquiries-section">
+
+        <div class="section-header">
+          <div>
+            <h2>Customer Inquiries</h2>
+            <p>Review, prioritize and manage customer requests.</p>
+          </div>
+
+          <button
+            class="refresh-btn"
+            type="button"
+            (click)="refreshInquiries()"
+            [disabled]="loading">
+            <span>↻</span> Refresh
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input
+              type="text"
+              placeholder="Search by customer, email or message..."
+              [(ngModel)]="searchText">
+          </div>
+
+          <select
+            class="filter-select"
+            [(ngModel)]="selectedFilter">
+            <option value="ALL">All Inquiries</option>
+            <option value="NEW">New</option>
+            <option value="REVIEWED">Reviewed</option>
+            <option value="RESOLVED">Resolved</option>
+          </select>
+        </div>
+
+        <div class="loading-state" *ngIf="loading">
+          <div class="loader"></div>
+          <p>Loading inquiries...</p>
+        </div>
+
+        <div
+          class="empty-state"
+          *ngIf="!loading && filteredInquiries.length === 0">
+
+          <div class="empty-icon">▤</div>
+          <h3>No inquiries found</h3>
+          <p>
+            {{
+              inquiries.length === 0
+                ? 'Customer inquiries will appear here when submitted.'
+                : 'Try changing your search or status filter.'
+            }}
+          </p>
+        </div>
+
+        <div
+          class="table-wrapper"
+          *ngIf="!loading && filteredInquiries.length > 0">
+
+          <table class="inquiries-table">
+            <thead>
+              <tr>
+                <th>CUSTOMER</th>
+                <th>CATEGORY</th>
+                <th>URGENCY</th>
+                <th>STATUS</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let inquiry of filteredInquiries">
+
+                <td>
+                  <div class="customer-cell">
+                    <div class="customer-avatar">
+                      {{ inquiry.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div class="customer-details">
+                      <strong>{{ inquiry.name }}</strong>
+                      <span>{{ inquiry.contact }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span
+                    class="category-badge"
+                    [class.manual-review]="inquiry.category === 'Needs Manual Review'">
+                    {{ inquiry.category }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="urgency-badge"
+                    [ngClass]="getUrgencyClass(inquiry.urgency)">
+                    <span class="urgency-dot"></span>
+                    {{ inquiry.urgency }}
+                  </span>
+                </td>
+
+                <td>
+                  <select
+                    class="status-select"
+                    [ngClass]="'status-' + inquiry.status.toLowerCase()"
+                    [ngModel]="inquiry.status"
+                    (ngModelChange)="updateStatus(inquiry, $event)">
+                    <option value="NEW">New</option>
+                    <option value="REVIEWED">Reviewed</option>
+                    <option value="RESOLVED">Resolved</option>
+                  </select>
+                </td>
+
+                <td>
+                  <button
+                    class="view-btn"
+                    type="button"
+                    (click)="openDetails(inquiry)">
+                    View Details <span>→</span>
+                  </button>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+
+    </ng-container>
+
+    <!-- AI INSIGHTS VIEW -->
+    <ng-container *ngIf="activeView === 'INSIGHTS'">
+
+      <section class="insights-page">
+
+        <div class="insights-heading">
+          <div>
+            <h2>AI Performance Overview</h2>
+            <p>Analytics based on customer inquiries processed by the system.</p>
+          </div>
+        </div>
+
+        <div class="insights-stats-grid">
+
+          <div class="insight-card">
+            <div class="insight-card-top">
+              <span>Total Inquiries</span>
+              <span class="insight-icon total-icon">▤</span>
+            </div>
+            <h3>{{ totalCount }}</h3>
+            <p>All received inquiries</p>
+          </div>
+
+          <div class="insight-card">
+            <div class="insight-card-top">
+              <span>AI Processed</span>
+              <span class="insight-icon processed-icon">◈</span>
+            </div>
+            <h3>{{ aiProcessedCount }}</h3>
+            <p>Successfully analyzed by AI</p>
+          </div>
+
+          <div class="insight-card">
+            <div class="insight-card-top">
+              <span>Manual Review</span>
+              <span class="insight-icon manual-icon">!</span>
+            </div>
+            <h3>{{ manualReviewCount }}</h3>
+            <p>Require human attention</p>
+          </div>
+
+          <div class="insight-card">
+            <div class="insight-card-top">
+              <span>AI Success Rate</span>
+              <span class="insight-icon success-icon">✓</span>
+            </div>
+            <h3>{{ aiSuccessPercentage }}%</h3>
+            <p>AI processing success</p>
+          </div>
+
+        </div>
+
+        <div class="insights-two-column">
+
+          <div class="insights-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Inquiry Categories</h3>
+                <p>Distribution by AI classification</p>
+              </div>
+            </div>
+
+            <div class="analytics-list" *ngIf="categoryStats.length > 0">
+              <div class="analytics-row" *ngFor="let item of categoryStats">
+                <div class="analytics-label">
+                  <span>{{ item.name }}</span>
+                  <strong>{{ item.count }}</strong>
+                </div>
+
+                <div class="analytics-track">
+                  <div
+                    class="analytics-fill category-fill"
+                    [style.width.%]="item.percentage">
+                  </div>
+                </div>
+
+                <div class="analytics-percentage">
+                  {{ item.percentage }}%
+                </div>
+              </div>
+            </div>
+
+            <div class="insights-empty" *ngIf="categoryStats.length === 0">
+              No category data available yet.
+            </div>
+          </div>
+
+          <div class="insights-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Urgency Distribution</h3>
+                <p>Inquiry priority levels</p>
+              </div>
+            </div>
+
+            <div class="analytics-list" *ngIf="urgencyStats.length > 0">
+              <div class="analytics-row" *ngFor="let item of urgencyStats">
+                <div class="analytics-label">
+                  <span>{{ item.name }}</span>
+                  <strong>{{ item.count }}</strong>
+                </div>
+
+                <div class="analytics-track">
+                  <div
+                    class="analytics-fill"
+                    [ngClass]="item.className"
+                    [style.width.%]="item.percentage">
+                  </div>
+                </div>
+
+                <div class="analytics-percentage">
+                  {{ item.percentage }}%
+                </div>
+              </div>
+            </div>
+
+            <div class="insights-empty" *ngIf="urgencyStats.length === 0">
+              No urgency data available yet.
+            </div>
+          </div>
+
+          <div class="insights-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Inquiry Status</h3>
+                <p>Current inquiry workflow</p>
+              </div>
+            </div>
+
+            <div class="analytics-list" *ngIf="statusStats.length > 0">
+              <div class="analytics-row" *ngFor="let item of statusStats">
+                <div class="analytics-label">
+                  <span>{{ item.name }}</span>
+                  <strong>{{ item.count }}</strong>
+                </div>
+
+                <div class="analytics-track">
+                  <div
+                    class="analytics-fill"
+                    [ngClass]="item.className"
+                    [style.width.%]="item.percentage">
+                  </div>
+                </div>
+
+                <div class="analytics-percentage">
+                  {{ item.percentage }}%
+                </div>
+              </div>
+            </div>
+
+            <div class="insights-empty" *ngIf="statusStats.length === 0">
+              No status data available yet.
+            </div>
+          </div>
+
+          <div class="insights-panel processing-summary">
+            <div class="panel-heading">
+              <div>
+                <h3>AI Processing Summary</h3>
+                <p>Automated triage performance</p>
+              </div>
+            </div>
+
+            <div class="processing-stat">
+              <div class="processing-stat-label">
+                <span class="summary-dot success-dot"></span>
+                <span>Successfully processed</span>
+              </div>
+              <strong>{{ aiProcessedCount }}</strong>
+            </div>
+
+            <div class="processing-stat">
+              <div class="processing-stat-label">
+                <span class="summary-dot warning-dot"></span>
+                <span>Manual review required</span>
+              </div>
+              <strong>{{ manualReviewCount }}</strong>
+            </div>
+
+            <div class="success-rate-section">
+              <div class="success-rate-label">
+                <span>AI Success Rate</span>
+                <strong>{{ aiSuccessPercentage }}%</strong>
+              </div>
+
+              <div class="success-rate-track">
+                <div
+                  class="success-rate-fill"
+                  [style.width.%]="aiSuccessPercentage">
+                </div>
+              </div>
+            </div>
+
+            <p class="insights-note">
+              Inquiries that cannot be analyzed by AI are saved for manual review.
+            </p>
+          </div>
+
+        </div>
+
+      </section>
+
+    </ng-container>
+
+    <footer class="footer">
+      Smart Support &amp; Lead Triage Hub · Powered by Spring Boot and Gemini AI
+    </footer>
+
+  </main>
+
+  <!-- NEW INQUIRY MODAL -->
+  <div
+    class="modal-overlay"
+    *ngIf="showForm"
+    (click)="showForm = false">
+
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>New Inquiry</h2>
+          <p>Submit a customer inquiry for AI-powered triage.</p>
+        </div>
+
+        <button
+          class="close-btn"
+          type="button"
+          (click)="showForm = false">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="submitInquiry()">
+
+        <div class="form-group">
+          <label for="customerName">Customer Name</label>
+          <input
+            id="customerName"
+            type="text"
+            name="name"
+            [(ngModel)]="newInquiry.name"
+            placeholder="Enter customer name"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="customerContact">Email / Contact</label>
+          <input
+            id="customerContact"
+            type="text"
+            name="contact"
+            [(ngModel)]="newInquiry.contact"
+            placeholder="Enter email or phone number"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label for="customerMessage">Inquiry Message</label>
+          <textarea
+            id="customerMessage"
+            name="message"
+            [(ngModel)]="newInquiry.message"
+            rows="5"
+            placeholder="Describe the customer's inquiry..."
+            required>
+          </textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button
+            class="secondary-btn"
+            type="button"
+            (click)="showForm = false">
+            Cancel
+          </button>
+
+          <button
+            class="primary-btn"
+            type="submit"
+            [disabled]="submitting">
+            {{ submitting ? 'Submitting...' : 'Submit Inquiry' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- INQUIRY DETAILS DRAWER -->
+  <div
+    class="drawer-overlay"
+    *ngIf="selectedInquiry"
+    (click)="closeDetails()">
+
+    <aside
+      class="details-drawer"
+      (click)="$event.stopPropagation()">
+
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-eyebrow">INQUIRY DETAILS</span>
+          <h2>Customer Information</h2>
+        </div>
+
+        <button
+          class="close-btn"
+          type="button"
+          (click)="closeDetails()">
+          ×
+        </button>
+      </div>
+
+      <ng-container *ngIf="selectedInquiry">
+
+        <div class="drawer-customer">
+          <div class="drawer-avatar">
+            {{ selectedInquiry.name.charAt(0).toUpperCase() }}
+          </div>
+
+          <div>
+            <h3>{{ selectedInquiry.name }}</h3>
+            <p>{{ selectedInquiry.contact }}</p>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>Customer Message</h4>
+          <div class="message-box">
+            {{ selectedInquiry.message }}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>AI Classification</h4>
+
+          <div class="classification-grid">
+            <div class="classification-item">
+              <span>Category</span>
+              <strong>{{ selectedInquiry.category }}</strong>
+            </div>
+
+            <div class="classification-item">
+              <span>Urgency</span>
+              <strong
+                class="drawer-urgency"
+                [ngClass]="getUrgencyClass(selectedInquiry.urgency)">
+                {{ selectedInquiry.urgency }}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>AI Summary</h4>
+          <div class="summary-box">
+            {{ selectedInquiry.summary }}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="suggested-reply-heading">
+            <h4>Suggested Reply</h4>
+            
+<button
+  class="copy-btn"
+  type="button"
+  (click)="copySuggestedReply(selectedInquiry.suggestedReply)"
+  [style.background-color]="copiedSuggestedReply ? '#16a34a' : null"
+  [style.color]="copiedSuggestedReply ? '#ffffff' : null"
+  [style.border-color]="copiedSuggestedReply ? '#16a34a' : null">
+  {{ copiedSuggestedReply ? '✓ Copied!' : 'Copy' }}
+</button>
+
+          </div>
+
+          <div class="reply-box">
+            {{ selectedInquiry.suggestedReply }}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <h4>Inquiry Status</h4>
+
+          <select
+            class="drawer-status-select"
+            [ngModel]="selectedInquiry.status"
+            (ngModelChange)="updateStatus(selectedInquiry!, $event)">
+            <option value="NEW">New</option>
+            <option value="REVIEWED">Reviewed</option>
+            <option value="RESOLVED">Resolved</option>
+          </select>
+        </div>
+
+        <div
+          class="ai-processing-notice"
+          [class.manual-notice]="selectedInquiry.fallbackUsed">
+
+          <span class="notice-icon">
+            {{ selectedInquiry.fallbackUsed ? '!' : '✓' }}
+          </span>
+
+          <div>
+            <strong>
+              {{
+                selectedInquiry.fallbackUsed
+                  ? 'Manual Review Required'
+                  : 'AI Processing Completed'
+              }}
+            </strong>
+
+            <p>
+              {{
+                selectedInquiry.fallbackUsed
+                  ? 'AI processing was unavailable. This inquiry requires manual review.'
+                  : 'This inquiry was analyzed by the AI triage system.'
+              }}
+            </p>
+          </div>
+        </div>
+
+      </ng-container>
+
+    </aside>
+  </div>
+
+</div>
