@@ -2,6 +2,7 @@
 import {
   Component,
   OnInit,
+  OnDestroy,
   ChangeDetectorRef
 } from '@angular/core';
 
@@ -21,7 +22,7 @@ import {
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
 
   inquiries: Inquiry[] = [];
 
@@ -41,7 +42,9 @@ export class App implements OnInit {
   activeView: 'INBOX' | 'INSIGHTS' = 'INBOX';
 
   copiedSuggestedReply = false;
+
   private copyFeedbackTimeout?: ReturnType<typeof setTimeout>;
+  private successMessageTimeout?: ReturnType<typeof setTimeout>;
 
   newInquiry = {
     name: '',
@@ -56,6 +59,33 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.loadInquiries();
+  }
+
+  ngOnDestroy(): void {
+    if (this.copyFeedbackTimeout) {
+      clearTimeout(this.copyFeedbackTimeout);
+    }
+
+    if (this.successMessageTimeout) {
+      clearTimeout(this.successMessageTimeout);
+    }
+  }
+
+  // Success message with automatic dismissal
+  showSuccess(message: string): void {
+
+    if (this.successMessageTimeout) {
+      clearTimeout(this.successMessageTimeout);
+    }
+
+    this.successMessage = message;
+    this.cdr.detectChanges();
+
+    this.successMessageTimeout = setTimeout(() => {
+      this.successMessage = '';
+      this.successMessageTimeout = undefined;
+      this.cdr.detectChanges();
+    }, 4000);
   }
 
   // Navigation
@@ -296,6 +326,11 @@ export class App implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
+    if (this.successMessageTimeout) {
+      clearTimeout(this.successMessageTimeout);
+      this.successMessageTimeout = undefined;
+    }
+
     if (
       !this.newInquiry.name.trim() ||
       !this.newInquiry.contact.trim() ||
@@ -326,10 +361,9 @@ export class App implements OnInit {
         this.submitting = false;
         this.selectedFilter = 'ALL';
 
-        this.successMessage =
-          'Inquiry submitted and analyzed successfully.';
-
-        this.cdr.detectChanges();
+        this.showSuccess(
+          'Inquiry submitted and analyzed successfully.'
+        );
       },
 
       error: (error) => {
@@ -374,9 +408,7 @@ export class App implements OnInit {
           this.selectedInquiry = updated;
         }
 
-        this.successMessage = 'Inquiry status updated.';
-
-        this.cdr.detectChanges();
+        this.showSuccess('Inquiry status updated.');
       },
 
       error: (error) => {
@@ -403,6 +435,7 @@ export class App implements OnInit {
 
     if (this.copyFeedbackTimeout) {
       clearTimeout(this.copyFeedbackTimeout);
+      this.copyFeedbackTimeout = undefined;
     }
   }
 
@@ -422,6 +455,7 @@ export class App implements OnInit {
 
       this.copyFeedbackTimeout = setTimeout(() => {
         this.copiedSuggestedReply = false;
+        this.copyFeedbackTimeout = undefined;
         this.cdr.detectChanges();
       }, 2000);
 
