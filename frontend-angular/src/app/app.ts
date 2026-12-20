@@ -32,6 +32,13 @@ export class App implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
 
+  // Individual form validation messages
+  validationErrors = {
+    name: '',
+    contact: '',
+    message: ''
+  };
+
   searchText = '';
   selectedFilter = 'ALL';
 
@@ -69,6 +76,27 @@ export class App implements OnInit, OnDestroy {
     if (this.successMessageTimeout) {
       clearTimeout(this.successMessageTimeout);
     }
+  }
+
+  // Clear individual validation message
+  clearFieldError(field: 'name' | 'contact' | 'message'): void {
+    this.validationErrors[field] = '';
+  }
+
+  // Reset form validation
+  resetValidation(): void {
+    this.validationErrors = {
+      name: '',
+      contact: '',
+      message: ''
+    };
+  }
+
+  // Open new inquiry form
+  openNewInquiry(): void {
+    this.resetValidation();
+    this.errorMessage = '';
+    this.showForm = true;
   }
 
   // Success message with automatic dismissal
@@ -325,18 +353,32 @@ export class App implements OnInit, OnDestroy {
 
     this.errorMessage = '';
     this.successMessage = '';
+    this.resetValidation();
 
     if (this.successMessageTimeout) {
       clearTimeout(this.successMessageTimeout);
       this.successMessageTimeout = undefined;
     }
 
+    // Validate each field separately
+    if (!this.newInquiry.name.trim()) {
+      this.validationErrors.name = 'Please enter the customer name.';
+    }
+
+    if (!this.newInquiry.contact.trim()) {
+      this.validationErrors.contact = 'Please enter an email or contact number.';
+    }
+
+    if (!this.newInquiry.message.trim()) {
+      this.validationErrors.message = 'Please enter the inquiry message.';
+    }
+
+    // Stop submission if any field is invalid
     if (
-      !this.newInquiry.name.trim() ||
-      !this.newInquiry.contact.trim() ||
-      !this.newInquiry.message.trim()
+      this.validationErrors.name ||
+      this.validationErrors.contact ||
+      this.validationErrors.message
     ) {
-      this.errorMessage = 'Please fill in all fields.';
       return;
     }
 
@@ -357,6 +399,7 @@ export class App implements OnInit, OnDestroy {
           message: ''
         };
 
+        this.resetValidation();
         this.showForm = false;
         this.submitting = false;
         this.selectedFilter = 'ALL';

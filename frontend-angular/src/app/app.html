@@ -64,7 +64,7 @@
         class="primary-btn"
         type="button"
         *ngIf="activeView === 'INBOX'"
-        (click)="showForm = true">
+        (click)="openNewInquiry()">
         + New Inquiry
       </button>
     </header>
@@ -489,59 +489,82 @@
         </button>
       </div>
 
-      <form (ngSubmit)="submitInquiry()">
+      
+<form (ngSubmit)="submitInquiry()" novalidate>
 
-        <div class="form-group">
-          <label for="customerName">Customer Name</label>
-          <input
-            id="customerName"
-            type="text"
-            name="name"
-            [(ngModel)]="newInquiry.name"
-            placeholder="Enter customer name"
-            required>
-        </div>
+  <div class="form-group">
+    <label for="customerName">Customer Name</label>
+    <input
+      id="customerName"
+      type="text"
+      name="name"
+      [(ngModel)]="newInquiry.name"
+      (ngModelChange)="clearFieldError('name')"
+      placeholder="Enter customer name"
+      [attr.aria-invalid]="validationErrors.name ? 'true' : 'false'">
 
-        <div class="form-group">
-          <label for="customerContact">Email / Contact</label>
-          <input
-            id="customerContact"
-            type="text"
-            name="contact"
-            [(ngModel)]="newInquiry.contact"
-            placeholder="Enter email or phone number"
-            required>
-        </div>
+    <small
+      *ngIf="validationErrors.name"
+      style="display:block; color:#dc2626; font-size:12px; margin-top:6px;">
+      {{ validationErrors.name }}
+    </small>
+  </div>
 
-        <div class="form-group">
-          <label for="customerMessage">Inquiry Message</label>
-          <textarea
-            id="customerMessage"
-            name="message"
-            [(ngModel)]="newInquiry.message"
-            rows="5"
-            placeholder="Describe the customer's inquiry..."
-            required>
-          </textarea>
-        </div>
+  <div class="form-group">
+    <label for="customerContact">Email / Contact</label>
+    <input
+      id="customerContact"
+      type="text"
+      name="contact"
+      [(ngModel)]="newInquiry.contact"
+      (ngModelChange)="clearFieldError('contact')"
+      placeholder="Enter email or phone number"
+      [attr.aria-invalid]="validationErrors.contact ? 'true' : 'false'">
 
-        <div class="modal-actions">
-          <button
-            class="secondary-btn"
-            type="button"
-            (click)="showForm = false">
-            Cancel
-          </button>
+    <small
+      *ngIf="validationErrors.contact"
+      style="display:block; color:#dc2626; font-size:12px; margin-top:6px;">
+      {{ validationErrors.contact }}
+    </small>
+  </div>
 
-          <button
-            class="primary-btn"
-            type="submit"
-            [disabled]="submitting">
-            {{ submitting ? 'Submitting...' : 'Submit Inquiry' }}
-          </button>
-        </div>
+  <div class="form-group">
+    <label for="customerMessage">Inquiry Message</label>
+    <textarea
+      id="customerMessage"
+      name="message"
+      [(ngModel)]="newInquiry.message"
+      (ngModelChange)="clearFieldError('message')"
+      rows="5"
+      placeholder="Describe the customer's inquiry..."
+      [attr.aria-invalid]="validationErrors.message ? 'true' : 'false'">
+    </textarea>
 
-      </form>
+    <small
+      *ngIf="validationErrors.message"
+      style="display:block; color:#dc2626; font-size:12px; margin-top:6px;">
+      {{ validationErrors.message }}
+    </small>
+  </div>
+
+  <div class="modal-actions">
+    <button
+      class="secondary-btn"
+      type="button"
+      (click)="showForm = false">
+      Cancel
+    </button>
+
+    <button
+      class="primary-btn"
+      type="submit"
+      [disabled]="submitting">
+      {{ submitting ? 'Submitting...' : 'Submit Inquiry' }}
+    </button>
+  </div>
+
+</form>
+
     </div>
   </div>
 
@@ -565,7 +588,7 @@
           class="close-btn"
           type="button"
           (click)="closeDetails()">
-          ×
+          
         </button>
       </div>
 
