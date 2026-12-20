@@ -32,7 +32,8 @@ export interface CreateInquiryRequest {
 })
 export class InquiryService {
 
-  private readonly apiUrl = 'http://localhost:8080/api/inquiries';
+  private readonly apiUrl =
+    'https://smart-support-lead-triage-hub.onrender.com/api/inquiries';
 
   constructor(private http: HttpClient) {}
 
