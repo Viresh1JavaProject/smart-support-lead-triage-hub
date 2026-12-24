@@ -30,7 +30,9 @@ public class AiTriageService {
             "Support",
             "Appointment",
             "Billing",
-            "Spam"
+            "Spam",
+            "Other",
+            "Needs Manual Review"
     );
 
     private static final Set<String> URGENCIES = Set.of(
